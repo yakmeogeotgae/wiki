@@ -43,6 +43,7 @@ const sidebar = [
     items: [
       { text: '목록과 시작 조건', link: '/features/' },
       { text: '1. 회원과 로그인', link: '/features/member-login' },
+      { text: '2. 가족', link: '/features/family' },
     ],
   },
   {
