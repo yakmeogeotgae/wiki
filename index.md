@@ -4,7 +4,7 @@ layout: home
 hero:
   name: 약먹었개 위키
   text: 우리가 만드는 것의 기준
-  tagline: 반려견의 약 복용을 가족이 함께 기록해요. 서비스 소개부터 정책, 화면, 결정까지 여기에 모아요.
+  tagline: 반려동물의 약 복용을 가족이 함께 기록해요. 서비스 소개부터 정책, 화면, 결정까지 여기에 모아요.
   actions:
     - theme: brand
       text: 서비스 소개

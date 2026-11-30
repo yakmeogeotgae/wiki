@@ -2,9 +2,9 @@
 import { withBase } from 'vitepress'
 
 const story = [
-  ['우리에게는 가족, 친구, 일이 있지만', '반려견에게는 우리가 전부예요.'],
+  ['우리에게는 가족, 친구, 일이 있지만', '반려동물에게는 우리가 전부예요.'],
   ['늦게 들어와도, 바빠서 못 놀아줘도', '아무 조건 없이 꼬리를 흔들며 우리를 반겨요.'],
-  ['그리고 반려견의 시간은 우리보다 훨씬 빠르게 흘러요.', '우리에게는 평범한 하루가, 반려견에게는 더없이 긴 시간일지 몰라요.'],
+  ['그리고 반려동물의 시간은 우리보다 훨씬 빠르게 흘러요.', '우리에게는 평범한 하루가, 반려동물에게는 더없이 긴 시간일지 몰라요.'],
   ['아파도 아프다고 말하지 못하고, 약을 챙겨달라고 하지도 못해요.', '그러니 귀찮은 날에도, 바쁜 날에도 우리가 챙겨야 해요.'],
 ]
 
@@ -12,7 +12,7 @@ const audiences = [
   { icon: 'family', title: '여럿이 함께 돌보는 가족', text: '먹였는지 기억에 기대지 않고 함께 확인하고 싶어요.' },
   { icon: 'distance', title: '떨어져 사는 가족', text: '곁에 없어도 오늘 약을 먹었는지 알고 싶어요.' },
   { icon: 'pill', title: '매일 약을 챙기는 보호자', text: '귀 약, 눈 약처럼 챙길 약이 있어요.' },
-  { icon: 'paw', title: '여러 반려견을 키우는 집', text: '반려견마다 약을 따로 관리해야 해요.' },
+  { icon: 'paw', title: '여러 반려동물을 키우는 집', text: '반려동물마다 약을 따로 관리해야 해요.' },
 ]
 
 // 2026년 11월. 월요일부터 시작하면 1일(일) 앞에 빈 칸이 6개다. 1: 다 먹음, 2: 놓친 약, 3: 오늘
@@ -29,8 +29,8 @@ const calendar = [
       <div class="si-hero-text">
         <img class="si-logo" :src="withBase('/logo.png')" alt="약먹었개 앱 아이콘" />
         <p class="si-eyebrow">약먹었개</p>
-        <h1>반려견의 약 복용을<br />가족이 함께 기록해요</h1>
-        <p class="si-lead">우리에게는 하루의 일부,<br />반려견에게는 우리가 전부니까</p>
+        <h1>반려동물의 약 복용을<br />가족이 함께 기록해요</h1>
+        <p class="si-lead">우리에게는 하루의 일부,<br />반려동물에게는 우리가 전부니까</p>
         <div class="si-actions">
           <a class="si-btn si-btn-primary" href="#how">어떻게 도와주나요</a>
           <a class="si-btn" href="https://github.com/yakmeogeotgae" target="_blank" rel="noreferrer">GitHub</a>

@@ -31,7 +31,7 @@ const sidebar = [
       { text: '개요와 번호 규칙', link: '/policy/' },
       { text: '회원 · MEM', link: '/policy/member' },
       { text: '가족 · FAM', link: '/policy/family' },
-      { text: '반려견 · PET', link: '/policy/pet' },
+      { text: '반려동물 · PET', link: '/policy/pet' },
       { text: '약과 처방 · RX', link: '/policy/prescription' },
       { text: '복용 · DOSE', link: '/policy/dose' },
       { text: '알림 · NOTI', link: '/policy/notification' },
@@ -44,6 +44,10 @@ const sidebar = [
       { text: '목록과 시작 조건', link: '/features/' },
       { text: '1. 회원과 로그인', link: '/features/member-login' },
       { text: '2. 가족', link: '/features/family' },
+      { text: '3. 반려동물', link: '/features/pet' },
+      { text: '4. 약과 처방', link: '/features/prescription' },
+      { text: '5. 복용', link: '/features/dose' },
+      { text: '6. 알림', link: '/features/notification' },
     ],
   },
   {
@@ -73,7 +77,7 @@ const sidebar = [
 export default defineConfig({
   lang: 'ko-KR',
   title: '약먹었개 위키',
-  description: '반려견의 약 복용을 가족이 함께 기록한다',
+  description: '반려동물의 약 복용을 가족이 함께 기록한다',
   base: '/wiki/',
   cleanUrls: true,
   // 마지막 수정 시각은 Git 이력에서 읽으므로 저장소일 때만 켠다
