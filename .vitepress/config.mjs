@@ -51,17 +51,6 @@ const sidebar = [
     ],
   },
   {
-    text: '화면 설계',
-    collapsed: true,
-    items: [
-      { text: '화면 목록과 이동', link: '/screens/' },
-      { text: '시작하기', link: '/screens/onboarding' },
-      { text: '오늘', link: '/screens/home' },
-      { text: '약', link: '/screens/medication' },
-      { text: '이력과 가족', link: '/screens/history-family' },
-    ],
-  },
-  {
     text: '결정과 기록',
     collapsed: true,
     items: [
@@ -100,11 +89,10 @@ export default defineConfig({
     logo: '/logo.png',
     siteTitle: '약먹었개 위키',
     nav: [
-      { text: '서비스', link: '/service/intro', activeMatch: '^/(service|company)' },
+      { text: '서비스', link: '/service/intro', activeMatch: '^/(service|company/about)' },
+      { text: '조직도', link: '/company/organization', activeMatch: '^/company/organization' },
       { text: '정책서', link: '/policy/', activeMatch: '^/policy/' },
       { text: '기능 명세', link: '/features/', activeMatch: '^/features/' },
-      { text: '화면 설계', link: '/screens/', activeMatch: '^/screens/' },
-      { text: '결정 기록', link: '/decisions/log', activeMatch: '^/(decisions|changelog)' },
       { text: '용어집', link: '/glossary', activeMatch: '^/glossary' },
     ],
     sidebar,

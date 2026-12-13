@@ -1,6 +1,6 @@
 # 약먹었개 위키
 
-서비스가 **무엇을 하는지** 정한 곳이다. 만드는 방법(구조, API, 데이터, 기술)은 각 코드 저장소가 정한다.
+서비스가 **무엇을 하는지** 정한 곳이다. 화면과 문구는 [앱 저장소의 design/](https://github.com/yakmeogeotgae/app/tree/main/design)에서 정한다. 만드는 방법(구조, API, 데이터, 기술)은 각 코드 저장소가 정한다.
 
 사이트: https://yakmeogeotgae.github.io/wiki/
 
@@ -10,7 +10,6 @@
 | `service/` | 소개, 사용 시나리오 | |
 | `glossary.md` | 용어집 | |
 | `policy/` | 정책서 | **확정된 규칙** |
-| `screens/` | 화면 설계 | 초안 |
 | `decisions/log.md` | 결정 기록 | |
 | `decisions/open.md` | 미정 목록 (자동으로 모음) | |
 | `decisions/legacy.md` | 기존 기획 대조 | 확정 아님 |

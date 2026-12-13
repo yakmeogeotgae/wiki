@@ -1,5 +1,11 @@
 <script setup>
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
+import '@fontsource/jua/index.css'
+
+const asset = (file) => withBase(`/intro/${file}`)
+
+const marquee = ['약 먹였어?', '먹였어요', '이미 누나가 기록했어요', '콩이 약 챙겨 주세요', '8시에 먹일 약이 3개 있어요', '오늘 다 챙겼어요']
 
 const story = [
   ['우리에게는 가족, 친구, 일이 있지만', '반려동물에게는 우리가 전부예요.'],
@@ -9,338 +15,426 @@ const story = [
 ]
 
 const audiences = [
-  { icon: 'family', title: '여럿이 함께 돌보는 가족', text: '먹였는지 기억에 기대지 않고 함께 확인하고 싶어요.' },
-  { icon: 'distance', title: '떨어져 사는 가족', text: '곁에 없어도 오늘 약을 먹었는지 알고 싶어요.' },
-  { icon: 'pill', title: '매일 약을 챙기는 보호자', text: '귀 약, 눈 약처럼 챙길 약이 있어요.' },
-  { icon: 'paw', title: '여러 반려동물을 키우는 집', text: '반려동물마다 약을 따로 관리해야 해요.' },
+  { art: ['member_sun', 'member_flower', 'member_leaf'], tone: 'coral', title: '여럿이 함께 돌보는 가족', text: '먹였는지 기억에 기대지 않고 함께 확인하고 싶어요.' },
+  { art: ['member_cloud', 'pet_dog1'], tone: 'blue', title: '떨어져 사는 가족', text: '곁에 없어도 오늘 약을 먹었는지 알고 싶어요.' },
+  { art: ['mascot_happy'], tone: 'yellow', title: '매일 약을 챙기는 보호자', text: '귀 약, 눈 약처럼 챙길 약이 있어요.' },
+  { art: ['pet_dog2', 'pet_cat1', 'pet_cat2'], tone: 'green', title: '여러 반려동물을 키우는 집', text: '반려동물마다 약을 따로 관리해야 해요.' },
 ]
 
-// 2026년 11월. 월요일부터 시작하면 1일(일) 앞에 빈 칸이 6개다. 1: 다 먹음, 2: 놓친 약, 3: 오늘
-const calendar = [
-  ...Array(6).fill({ day: '', state: 0 }),
-  ...Array.from({ length: 30 }, (_, i) => ({ day: i + 1, state: i === 29 ? 3 : [7, 16, 24].includes(i) ? 2 : 1 })),
+// 앱 시안(780x1688)에서 보여 줄 영역 [x, y, 너비, 높이]. 다크 시안은 위치가 다르면 darkY를 쓴다
+const shots = {
+  history: { box: [0, 920, 780, 600], alt: '누가 몇 시에 먹였는지 남은 기록' },
+  missed: { box: [24, 490, 732, 464], darkY: 542, alt: '놓친 약과 잔소리, 먹였어요 버튼' },
+  already: { box: [58, 575, 664, 538], alt: '이미 누나가 기록했어요 안내' },
+  calendar: { src: 'history', box: [0, 170, 780, 400], alt: '모두 챙긴 날과 놓친 날이 보이는 기록 달력' },
+}
+
+const features = [
+  { tone: 'coral', shot: 'history', sticker: 'member_sun', tag: '함께 기록', title: ['먹였는지', '기억 안 나도 돼요'], text: '약을 먹이고 기록하면 누가 언제 먹였는지 남고, 가족에게 알림이 가요.' },
+  { tone: 'yellow', shot: 'missed', sticker: 'mascot_sad_sticker', tag: '놓침과 잔소리', title: ['깜빡해도', '놓치지 않게'], text: '약을 먹이지 않으면 가족 모두에게 알려요. 서로 잔소리를 보낼 수도 있어요.' },
+  { tone: 'blue', shot: 'already', sticker: 'member_flower', tag: '중복 방지', title: ['두 번', '먹이지 않게'], text: '두 사람이 거의 동시에 기록해도 먼저 남긴 기록만 남고, 누가 먼저 기록했는지 알려줘요.' },
+  { tone: 'green', shot: 'calendar', sticker: 'pet_cat1', tag: '기록 달력', title: ['지난 기록도', '한눈에'], text: '기록 달력에서 날짜별로 먹였는지 확인해요.' },
 ]
+
+const frame = ({ box: [, , w, h] }) => ({ aspectRatio: `${w} / ${h}`, '--ratio': w / h })
+// margin의 %는 감싼 상자의 너비가 기준이다
+const crop = ({ box: [x, y, w] }) => ({ width: `${(780 / w) * 100}%`, marginLeft: `${(-x / w) * 100}%`, marginTop: `${(-y / w) * 100}%` })
+const image = (key, dark) => asset(`${shots[key].src ?? key}${dark ? '-dark' : ''}.png`)
+const darkBox = ({ box: [x, y, w], darkY }) => ({ box: [x, darkY ?? y, w] })
+
+// 눌러 보는 예시
+const given = ref(false)
+const paws = [
+  { x: -150, y: -70, r: -30 }, { x: -96, y: -128, r: -12 }, { x: -20, y: -150, r: 8 },
+  { x: 66, y: -132, r: 20 }, { x: 138, y: -84, r: 34 }, { x: 160, y: -4, r: 48 },
+]
+
+// 화면에 들어올 때 나타나는 효과. 스크립트가 없으면 처음부터 모두 보인다
+const root = ref(null)
+let observer
+onMounted(() => {
+  if (!('IntersectionObserver' in window)) return
+  observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        entry.target.classList.add('shown')
+        observer.unobserve(entry.target)
+      }
+    },
+    { rootMargin: '0px 0px -10% 0px' },
+  )
+  for (const el of root.value.querySelectorAll('.reveal')) observer.observe(el)
+  root.value.classList.add('animate')
+})
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <div class="si">
+  <div ref="root" class="si">
     <!-- 첫 화면 -->
-    <section class="si-hero">
-      <div class="si-hero-text">
-        <img class="si-logo" :src="withBase('/logo.png')" alt="약먹었개 앱 아이콘" />
-        <p class="si-eyebrow">약먹었개</p>
-        <h1>반려동물의 약 복용을<br />가족이 함께 기록해요</h1>
-        <p class="si-lead">우리에게는 하루의 일부,<br />반려동물에게는 우리가 전부니까</p>
-        <div class="si-actions">
-          <a class="si-btn si-btn-primary" href="#how">어떻게 도와주나요</a>
-          <a class="si-btn" href="https://github.com/yakmeogeotgae" target="_blank" rel="noreferrer">GitHub</a>
-        </div>
-      </div>
-
-      <div class="si-phone" aria-label="오늘 화면 예시">
-        <div class="si-phone-bar"><span>9:41</span><span class="si-notch" /><span>● ● ●</span></div>
-        <p class="si-phone-date">오늘</p>
-        <div class="si-summary">
-          <div>
-            <strong>2 / 3</strong>
-            <span>오늘 먹였어요</span>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-text">
+          <p class="badge"><i />지금 만들고 있어요</p>
+          <h1>"약 먹였어?"<br />이제 안 물어봐도 돼요</h1>
+          <p class="hero-lead">강아지도 고양이도, 약 복용을 가족이 함께 기록해요.<br />누가 언제 먹였는지 모두가 바로 알 수 있어요.</p>
+          <div class="actions">
+            <a class="btn btn-white" href="#how">어떻게 도와주나요</a>
+            <a class="btn btn-ghost" href="#try">눌러 보기</a>
           </div>
-          <div class="si-progress"><i style="width: 66%" /></div>
         </div>
-        <ul class="si-doses">
-          <li class="done">
-            <span class="si-check">✓</span>
-            <div><b>귀 약</b><small>오전 8:00 · 누나가 8:02에 먹였어요</small></div>
-          </li>
-          <li class="done">
-            <span class="si-check">✓</span>
-            <div><b>결석 약</b><small>오전 8:00 · 아빠가 8:15에 먹였어요</small></div>
-          </li>
-          <li class="now">
-            <span class="si-dot" />
-            <div><b>눈 약</b><small>오후 1:00</small></div>
-            <button type="button" tabindex="-1">먹였어요</button>
-          </li>
-        </ul>
+
+        <div class="hero-art">
+          <div class="phone back">
+            <img class="light" :src="asset('history.png')" alt="" />
+            <img class="dark-only" :src="asset('history-dark.png')" alt="" />
+          </div>
+          <div class="phone front">
+            <img class="light" :src="asset('home.png')" alt="오늘 화면: 오늘 6개 중 3개를 챙겼어요" />
+            <img class="dark-only" :src="asset('home-dark.png')" alt="오늘 화면: 오늘 6개 중 3개를 챙겼어요" />
+          </div>
+          <div class="chip chip-top">
+            <img :src="asset('member_sun.svg')" alt="" />
+            <span><small>콩이네 · 지금</small><b>누나가 콩이 심장약을 먹였어요</b></span>
+          </div>
+          <div class="chip chip-bottom">
+            <img :src="asset('mascot_happy.svg')" alt="" />
+            <span><small>콩이네</small><b>8시에 먹일 약이 3개 있어요</b></span>
+          </div>
+          <img class="sticker dog" :src="asset('pet_dog1.svg')" alt="" />
+          <img class="sticker cat" :src="asset('pet_cat1.svg')" alt="" />
+        </div>
       </div>
+      <svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 40C240 90 480 90 720 55S1200 0 1440 40V90H0Z" />
+      </svg>
     </section>
 
+    <!-- 흐르는 배너 -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <template v-for="n in 2" :key="n">
+          <span v-for="m in marquee" :key="n + m">{{ m }}<img :src="asset('paw.svg')" alt="" /></span>
+        </template>
+      </div>
+    </div>
+
     <!-- 이야기 -->
-    <section class="si-story">
-      <p class="si-kicker">우리가 전부인 존재</p>
-      <div class="si-stanzas">
-        <p v-for="(lines, i) in story" :key="i">
+    <section class="story">
+      <div class="wrap narrow">
+        <img class="story-mascot reveal" :src="asset('mascot_sleep.svg')" alt="" />
+        <p class="kicker reveal">우리가 전부인 존재</p>
+        <p class="story-title reveal">우리에게는 하루의 일부,<br /><em>반려동물에게는 우리가 전부</em>니까</p>
+        <p v-for="(lines, i) in story" :key="i" class="stanza reveal">
           <span v-for="line in lines" :key="line">{{ line }}</span>
         </p>
+        <p class="story-end reveal">"이따 줘야지" 하고 미룬 한 번이<br />나중에는 <mark>오래 남는 후회</mark>가 될 수 있으니까요.</p>
       </div>
-      <p class="si-story-end">
-        "이따 줘야지" 하고 미룬 한 번이<br />나중에는 오래 남는 후회가 될 수 있으니까요.
-      </p>
     </section>
 
     <!-- 만든 이유 -->
-    <section class="si-why">
-      <div class="si-why-text">
-        <p class="si-kicker">왜 만들었나요</p>
-        <h2>매일 묻던 확인을<br />가족이 함께 쓰는 서비스로</h2>
-        <p>저는 자취를 하고, 반려견은 본가에 있어요. 반려견이 아프면서 귀 약, 눈 약처럼 매일 챙겨야 할 것이 생겼어요.</p>
-        <p>곁에 없으니 할 수 있는 건 가족에게 매일 물어보는 것뿐이었어요.</p>
-        <p>가족도 저도 약을 깜빡하는 일이 많았고, 먹였는지 기억이 안 날 때도 많았어요.</p>
-      </div>
-      <div class="si-chat" aria-hidden="true">
-        <div class="si-bubble me">귀 약 넣었어?<br />산책은 시켰어?</div>
-        <div class="si-bubble other">어… 넣었나?<br />기억이 안 나네</div>
-        <div class="si-bubble me">앗, 나도 물어보는 걸 깜빡했었어</div>
-      </div>
-    </section>
-
-    <!-- 대상 -->
-    <section class="si-block">
-      <p class="si-kicker">누구를 위한 서비스인가요</p>
-      <h2>함께 돌보는 모두를 위해</h2>
-      <div class="si-audience">
-        <div v-for="a in audiences" :key="a.title" class="si-card">
-          <svg viewBox="0 0 24 24" class="si-icon" aria-hidden="true">
-            <template v-if="a.icon === 'family'">
-              <circle cx="8" cy="8" r="3" /><circle cx="16.5" cy="9" r="2.5" />
-              <path d="M2.5 20c0-3.3 2.5-6 5.5-6s5.5 2.7 5.5 6" /><path d="M13.5 15.2c.9-.8 1.9-1.2 3-1.2 2.5 0 4.5 2.3 4.5 5.2" />
-            </template>
-            <template v-else-if="a.icon === 'distance'">
-              <path d="M3 11l5-4 5 4v8H3z" /><path d="M6.5 19v-4h3v4" />
-              <circle cx="18" cy="8" r="2.5" /><path d="M18 21s-4-4.4-4-8a4 4 0 0 1 8 0c0 3.6-4 8-4 8z" opacity=".0" />
-              <path d="M15 20c0-2 1.3-3.5 3-3.5s3 1.5 3 3.5" />
-            </template>
-            <template v-else-if="a.icon === 'pill'">
-              <rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)" />
-              <path d="M10 7.2l3.9 5.5" />
-            </template>
-            <template v-else>
-              <circle cx="6" cy="10" r="1.8" /><circle cx="10" cy="6.5" r="1.8" /><circle cx="14" cy="6.5" r="1.8" /><circle cx="18" cy="10" r="1.8" />
-              <path d="M12 11.5c-3 0-5.5 3.2-5.5 5.6 0 1.6 1.3 2.4 2.8 2.4 1.2 0 1.8-.6 2.7-.6s1.5.6 2.7.6c1.5 0 2.8-.8 2.8-2.4 0-2.4-2.5-5.6-5.5-5.6z" />
-            </template>
-          </svg>
-          <strong>{{ a.title }}</strong>
-          <span>{{ a.text }}</span>
+    <section class="why">
+      <div class="wrap why-grid">
+        <div class="why-text reveal">
+          <p class="kicker">왜 만들었나요</p>
+          <h2>매일 묻던 확인을<br />가족이 함께 쓰는 서비스로</h2>
+          <p>저는 자취를 하고, 반려견은 본가에 있어요. 반려견이 아프면서 귀 약, 눈 약처럼 매일 챙겨야 할 것이 생겼어요.</p>
+          <p>곁에 없으니 할 수 있는 건 가족에게 매일 물어보는 것뿐이었어요.</p>
+          <p>가족도 저도 약을 깜빡하는 일이 많았고, 먹였는지 기억이 안 날 때도 많았어요.</p>
+        </div>
+        <div class="chat reveal" aria-hidden="true">
+          <div class="bubble me">귀 약 넣었어?<br />산책은 시켰어?</div>
+          <div class="bubble other">어… 넣었나?<br />기억이 안 나네</div>
+          <div class="bubble me">앗, 나도 물어보는 걸 깜빡했었어</div>
+          <img :src="asset('pet_dog1.svg')" alt="" />
         </div>
       </div>
     </section>
 
     <!-- 기능 -->
-    <section id="how" class="si-block">
-      <p class="si-kicker">어떻게 도와주나요</p>
-      <h2>기억에 기대지 않아도 괜찮아요</h2>
+    <section id="how" class="how">
+      <div class="wrap center reveal">
+        <p class="kicker">어떻게 도와주나요</p>
+        <h2 class="huge">기억에 기대지 않아도<br />괜찮아요</h2>
+      </div>
 
-      <div class="si-features">
-        <div class="si-feature">
-          <div class="si-feature-text">
-            <span class="si-num">01</span>
-            <h3>먹였는지 기억 안 나도 돼요</h3>
-            <p>약을 먹이고 기록하면 누가 언제 먹였는지 남고, 가족에게 알림이 가요.</p>
+      <div class="wrap features">
+        <article v-for="f in features" :key="f.tag" class="feature reveal" :class="f.tone">
+          <span class="tag">{{ f.tag }}</span>
+          <h3>{{ f.title[0] }} {{ f.title[1] }}</h3>
+          <p>{{ f.text }}</p>
+          <div class="feature-art">
+            <div class="shot" :style="frame(shots[f.shot])">
+              <img class="light" :src="image(f.shot)" :style="crop(shots[f.shot])" :alt="shots[f.shot].alt" />
+              <img class="dark-only" :src="image(f.shot, true)" :style="crop(darkBox(shots[f.shot]))" :alt="shots[f.shot].alt" />
+            </div>
           </div>
-          <div class="si-visual">
-            <div class="si-toast">
-              <img :src="withBase('/logo.png')" alt="" />
-              <div><small>약먹었개 · 지금</small><b>누나가 귀 약을 먹였어요</b></div>
+          <img class="feature-sticker" :src="asset(f.sticker + '.svg')" alt="" />
+        </article>
+      </div>
+    </section>
+
+    <!-- 눌러 보기 -->
+    <section id="try" class="try">
+      <div class="wrap center">
+        <p class="kicker reveal">눌러 보는 예시</p>
+        <h2 class="huge reveal">먹였으면, 한 번만 누르면 돼요</h2>
+
+        <div class="reveal">
+          <div class="demo" :class="{ done: given }">
+            <img class="demo-mascot" :src="asset(given ? 'mascot_cheer_sticker.svg' : 'mascot_happy_sticker.svg')" alt="" />
+            <div class="demo-row">
+              <img :src="asset('pet_dog1.svg')" alt="" />
+              <span><b>심장약 0.5정</b><small>{{ given ? '콩이 · 먹임' : '콩이 · 오후 8:00' }}</small></span>
+              <button type="button" @click="given = !given">{{ given ? '되돌리기' : '먹였어요' }}</button>
             </div>
-            <div class="si-toast faded">
-              <img :src="withBase('/logo.png')" alt="" />
-              <div><small>약먹었개 · 3시간 전</small><b>아빠가 결석 약을 먹였어요</b></div>
-            </div>
+            <p class="demo-toast" aria-live="polite">{{ given ? '콩이 심장약을 먹였어요. 가족에게 알렸어요' : '' }}</p>
+            <template v-if="given">
+              <img v-for="(p, i) in paws" :key="i" class="paw" :src="asset('paw.svg')" alt="" :style="{ '--x': p.x + 'px', '--y': p.y + 'px', '--r': p.r + 'deg', '--d': i * 40 + 'ms' }" />
+            </template>
           </div>
         </div>
+      </div>
+    </section>
 
-        <div class="si-feature">
-          <div class="si-feature-text">
-            <span class="si-num">02</span>
-            <h3>깜빡해도 놓치지 않게</h3>
-            <p>약을 먹이지 않으면 가족 모두에게 알려요. 늦게라도 먹였다면 몇 시의 약을 지금 먹였는지 알려줘요.</p>
-          </div>
-          <div class="si-visual">
-            <div class="si-missed">
-              <small>아직 안 먹였어요</small>
-              <b>눈 약 · 오후 1:00</b>
-              <div class="si-missed-actions"><span>잔소리하기</span><span class="primary">내가 먹였어요</span></div>
-            </div>
-          </div>
+    <!-- 대상 -->
+    <section class="who">
+      <div class="wrap">
+        <div class="center reveal">
+          <p class="kicker">누구를 위한 서비스인가요</p>
+          <h2 class="huge">함께 돌보는 모두를 위해</h2>
         </div>
-
-        <div class="si-feature">
-          <div class="si-feature-text">
-            <span class="si-num">03</span>
-            <h3>두 번 먹이지 않게</h3>
-            <p>두 사람이 거의 동시에 기록해도 먼저 남긴 기록만 남고, 누가 먼저 기록했는지 알려줘요.</p>
-          </div>
-          <div class="si-visual">
-            <div class="si-sheet">
-              <span class="si-sheet-handle" />
-              <span class="si-sheet-icon">!</span>
-              <b>이미 누나가 기록했어요</b>
-              <small>귀 약 · 오전 8:02</small>
-              <span class="si-sheet-btn">확인</span>
+        <div class="cards">
+          <div v-for="a in audiences" :key="a.title" class="card reveal" :class="a.tone">
+            <div class="card-art">
+              <img v-for="file in a.art" :key="file" :src="asset(file + '.svg')" alt="" />
             </div>
-          </div>
-        </div>
-
-        <div class="si-feature">
-          <div class="si-feature-text">
-            <span class="si-num">04</span>
-            <h3>지난 기록도 한눈에</h3>
-            <p>기록 달력에서 날짜별로 먹였는지 확인해요.</p>
-          </div>
-          <div class="si-visual">
-            <div class="si-calendar">
-              <div class="si-cal-head"><b>11월</b><span>‹ ›</span></div>
-              <div class="si-cal-grid">
-                <span v-for="d in ['월', '화', '수', '목', '금', '토', '일']" :key="d" class="w">{{ d }}</span>
-                <span v-for="(c, i) in calendar" :key="i" :class="['d', 's' + c.state]">{{ c.day }}</span>
-              </div>
-              <div class="si-cal-legend"><span><i class="s1" />다 먹였어요</span><span><i class="s2" />놓친 약</span></div>
-            </div>
+            <strong>{{ a.title }}</strong>
+            <span>{{ a.text }}</span>
           </div>
         </div>
       </div>
     </section>
 
     <!-- 마무리 -->
-    <section class="si-end">
-      <img class="si-logo small" :src="withBase('/logo.png')" alt="" />
-      <h2>지금 만들고 있어요</h2>
-      <p>귀찮은 날에도, 바쁜 날에도 함께 챙길 수 있게.</p>
-      <div class="si-actions center">
-        <a class="si-btn si-btn-primary" href="https://github.com/yakmeogeotgae" target="_blank" rel="noreferrer">GitHub에서 보기</a>
+    <section class="end">
+      <div class="wrap center reveal">
+        <img class="end-mascot" :src="asset('mascot_cheer_sticker.svg')" alt="" />
+        <h2>귀찮은 날에도, 바쁜 날에도<br />함께 챙길 수 있게</h2>
+        <p>약먹었개는 지금 만들고 있어요.</p>
+        <div class="actions">
+          <a class="btn btn-white" href="https://github.com/yakmeogeotgae" target="_blank" rel="noreferrer">GitHub에서 보기</a>
+          <a class="btn btn-ghost" :href="withBase('/service/scenarios')">사용 시나리오</a>
+        </div>
+        <small>이 페이지의 화면은 앱 디자인 시안이에요.</small>
       </div>
-      <p class="si-caption">이 페이지의 화면은 이해를 돕기 위한 예시예요.</p>
     </section>
   </div>
 </template>
 
 <style scoped>
-.si { max-width: 1080px; margin: 0 auto; padding: 0 24px 96px; color: var(--vp-c-text-1); }
-.si h1, .si h2, .si h3 { margin: 0; border: 0; padding: 0; letter-spacing: -0.03em; }
-.si p { margin: 0; }
-.si-kicker { font-size: 14px; font-weight: 650; color: var(--vp-c-text-3); margin-bottom: 14px !important; }
-.si-block h2, .si-why h2, .si-end h2 { font-size: clamp(26px, 4vw, 36px); line-height: 1.3; font-weight: 750; }
+/* 색은 앱 design/DESIGN.md의 토큰을 따른다. 큰 제목만 둥근 글꼴(Jua)을 쓴다 */
+.si {
+  --accent: #ff6b57;
+  --accent-text: #d9402b;
+  --page: #ffffff;
+  --soft: #f5f6f8;
+  --card: #ffffff;
+  --text: #191b22;
+  --sub: #5e6472;
+  --coral: #fff0ed;
+  --yellow: #fff5df;
+  --blue: #eef3ff;
+  --green: #e6f6ee;
+  --display: 'Jua', var(--vp-font-family-base);
+  overflow: hidden;
+  background: var(--page);
+  color: var(--text);
+}
+:global(.dark .si) {
+  --accent-text: #ff7f6b;
+  --page: #17181d;
+  --soft: #202127;
+  --card: #23242b;
+  --text: #f3f4f7;
+  --sub: #a0a4b2;
+  --coral: #3a2622;
+  --yellow: #3a3020;
+  --blue: #1f2a44;
+  --green: #173a2b;
+}
+.dark-only { display: none; }
+:global(.dark .si .light) { display: none; }
+:global(.dark .si .dark-only) { display: block; }
 
-/* 버튼 */
-.si-actions { display: flex; gap: 10px; margin-top: 32px; flex-wrap: wrap; }
-.si-actions.center { justify-content: center; }
-.si-btn { display: inline-flex; align-items: center; height: 46px; padding: 0 22px; border-radius: 999px; font-size: 15px; font-weight: 650; text-decoration: none; color: var(--vp-c-text-1); background: var(--vp-c-bg-soft); transition: opacity 0.15s; }
-.si-btn:hover { opacity: 0.8; }
-.si-btn-primary { background: var(--vp-c-text-1); color: var(--vp-c-bg); }
+.si h1, .si h2, .si h3 { margin: 0; border: 0; padding: 0; font-family: var(--display); font-weight: 400; letter-spacing: -0.01em; font-synthesis: none; }
+.si p { margin: 0; }
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+.wrap.narrow { max-width: 680px; }
+.center { text-align: center; }
+.kicker { font-size: 13px; font-weight: 800; color: var(--accent-text); margin-bottom: 8px !important; }
+.huge { font-size: clamp(26px, 3vw, 34px); line-height: 1.3; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.center .actions { justify-content: center; }
+.btn { display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 999px; font-size: 14.5px; font-weight: 750; text-decoration: none; transition: transform 0.2s, box-shadow 0.2s; }
+.btn:hover { transform: translateY(-3px); box-shadow: 0 14px 28px -12px rgba(25, 27, 34, 0.45); }
+.btn-white { background: #fff; color: #191b22; }
+.btn-ghost { background: rgba(255, 255, 255, 0.18); color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6); }
 
 /* 첫 화면 */
-.si-hero { display: grid; grid-template-columns: 1.1fr 0.9fr; align-items: center; gap: 48px; padding: 72px 0 96px; }
-.si-logo { width: 64px; height: 64px; border-radius: 16px; margin-bottom: 22px; }
-.si-logo.small { width: 52px; height: 52px; border-radius: 13px; margin: 0 auto 20px; display: block; }
-.si-eyebrow { font-size: 15px; font-weight: 700; color: var(--vp-c-text-3); margin-bottom: 10px !important; }
-.si-hero h1 { font-size: clamp(34px, 5.4vw, 54px); line-height: 1.22; font-weight: 800; }
-.si-lead { margin-top: 22px !important; font-size: clamp(17px, 2vw, 20px); line-height: 1.7; color: var(--vp-c-text-2); }
+.hero { position: relative; background: var(--accent); color: #fff; padding: 36px 0 70px; }
+.hero::before, .hero::after { content: ''; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, 0.1); }
+.hero::before { width: 380px; height: 380px; right: -90px; top: -140px; }
+.hero::after { width: 220px; height: 220px; left: -100px; bottom: -30px; }
+.hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1.05fr 0.95fr; align-items: center; gap: 24px; }
+.badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.2); font-size: 12.5px; font-weight: 750; }
+.badge i { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: blink 1.6s ease-in-out infinite; }
+.si .hero h1 { margin-top: 16px; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.28; white-space: nowrap; color: #fff; }
+.hero-lead { margin-top: 16px !important; font-size: 15.5px; line-height: 1.7; font-weight: 500; }
 
-/* 휴대폰 */
-.si-phone { justify-self: center; width: 300px; padding: 14px 16px 22px; border-radius: 40px; border: 1px solid var(--vp-c-border); background: var(--vp-c-bg); box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.22), 0 0 0 8px var(--vp-c-bg-soft); }
-.si-phone-bar { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 650; padding: 2px 8px 0; color: var(--vp-c-text-2); }
-.si-notch { width: 78px; height: 22px; border-radius: 999px; background: var(--vp-c-text-1); }
-.si-phone-date { font-size: 22px; font-weight: 800; margin: 18px 4px 12px !important; letter-spacing: -0.02em; }
-.si-summary { padding: 16px; border-radius: 18px; background: var(--vp-c-text-1); color: var(--vp-c-bg); }
-.si-summary strong { font-size: 26px; font-weight: 800; margin-right: 8px; letter-spacing: -0.02em; }
-.si-summary span { font-size: 13px; opacity: 0.75; }
-.si-progress { height: 6px; border-radius: 999px; background: rgba(127, 127, 127, 0.35); margin-top: 12px; overflow: hidden; }
-.si-progress i { display: block; height: 100%; border-radius: inherit; background: var(--vp-c-bg); }
-.si-doses { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; }
-.si-doses li { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; border: 1px solid var(--vp-c-divider); }
-.si-doses li > div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.si-doses b { font-size: 14px; }
-.si-doses small { font-size: 11.5px; color: var(--vp-c-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.si-doses li.done b { color: var(--vp-c-text-2); }
-.si-check { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--vp-c-text-1); color: var(--vp-c-bg); font-size: 12px; font-weight: 800; }
-.si-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--vp-c-text-1); }
-.si-doses li.now { border-color: var(--vp-c-text-1); box-shadow: inset 0 0 0 1px var(--vp-c-text-1); }
-.si-doses button { flex: none; height: 30px; padding: 0 12px; border-radius: 10px; background: var(--vp-c-text-1); color: var(--vp-c-bg); font-size: 12px; font-weight: 700; cursor: default; }
+.hero-art { position: relative; height: 420px; }
+.phone { position: absolute; overflow: hidden; width: 190px; border: 6px solid #fff; border-radius: 32px; background: #fff; box-shadow: 0 30px 50px -22px rgba(70, 18, 8, 0.55); }
+.phone img { display: block; width: 100%; }
+.phone img.dark-only { display: none; }
+:global(.dark .si .phone img.dark-only) { display: block; }
+:global(.dark .si .phone) { border-color: #2e3038; background: #17181d; }
+.phone.front { left: 50%; top: 0; margin-left: -55px; transform: rotate(4deg); }
+.phone.back { left: 26px; top: 40px; width: 164px; transform: rotate(-9deg); }
+
+.chip { position: absolute; z-index: 2; display: flex; align-items: center; gap: 9px; padding: 8px 14px 8px 8px; border-radius: 18px; background: #fff; color: #191b22; box-shadow: 0 18px 30px -14px rgba(70, 18, 8, 0.55); animation: float 5s ease-in-out infinite; }
+.chip img { width: 32px; height: 32px; }
+.chip span { display: flex; flex-direction: column; line-height: 1.4; }
+.chip small { font-size: 10.5px; color: #7a808c; }
+.chip b { font-size: 12px; }
+.chip-top { left: 0; top: 14px; }
+.chip-bottom { right: -4px; bottom: 50px; animation-delay: -2.5s; }
+.sticker { position: absolute; z-index: 2; border: 4px solid #fff; border-radius: 50%; animation: float 6s ease-in-out infinite; }
+.sticker.dog { width: 66px; left: 24px; bottom: 16px; animation-delay: -1s; }
+.sticker.cat { width: 52px; right: 8px; top: 0; animation-delay: -3.5s; }
+
+.wave { position: absolute; left: 0; bottom: -1px; width: 100%; height: 40px; fill: var(--page); }
+
+/* 흐르는 배너 */
+.marquee { overflow: hidden; margin: 4px -20px 0; padding: 10px 0; background: #191b22; color: #fff; transform: rotate(-1deg); }
+:global(.dark .si .marquee) { background: #2e3038; }
+.marquee-track { display: flex; width: max-content; animation: slide 32s linear infinite; }
+.marquee span { display: inline-flex; align-items: center; gap: 24px; padding-right: 24px; font-family: var(--display); font-size: 17px; white-space: nowrap; }
+.marquee img { width: 16px; height: 16px; }
 
 /* 이야기 */
-.si-story { text-align: center; padding: 96px 0; border-top: 1px solid var(--vp-c-divider); border-bottom: 1px solid var(--vp-c-divider); }
-.si-stanzas { display: grid; gap: 30px; }
-.si-stanzas p { display: flex; flex-direction: column; gap: 4px; font-size: clamp(17px, 2.2vw, 21px); line-height: 1.7; color: var(--vp-c-text-2); }
-.si-story-end { margin-top: 48px !important; font-size: clamp(21px, 3vw, 28px); line-height: 1.55; font-weight: 750; letter-spacing: -0.02em; }
+.story { padding: 52px 0; text-align: center; }
+.story-mascot { width: 76px; margin: 0 auto 10px; }
+.story-title { font-family: var(--display); font-size: clamp(23px, 2.8vw, 30px); line-height: 1.45; margin-bottom: 24px !important; }
+.story-title em { font-style: normal; color: var(--accent); }
+.stanza { display: flex; flex-direction: column; margin-top: 14px !important; font-size: 15px; line-height: 1.7; color: var(--sub); word-break: keep-all; }
+.story-end { margin-top: 28px !important; font-family: var(--display); font-size: clamp(19px, 2.2vw, 23px); line-height: 1.65; }
+.story-end mark { background: linear-gradient(transparent 58%, rgba(255, 107, 87, 0.35) 58%); color: inherit; }
 
 /* 만든 이유 */
-.si-why { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; padding: 104px 0 40px; }
-.si-why-text h2 { margin-bottom: 26px; }
-.si-why-text p + p, .si-why-text h2 + p { margin-top: 12px !important; }
-.si-why-text p:not(.si-kicker) { font-size: 16.5px; line-height: 1.8; color: var(--vp-c-text-2); }
-.si-chat { display: flex; flex-direction: column; gap: 12px; padding: 28px; border-radius: 28px; background: var(--vp-c-bg-soft); }
-.si-bubble { max-width: 78%; padding: 12px 16px; border-radius: 20px; font-size: 15.5px; line-height: 1.55; }
-.si-bubble.me { align-self: flex-end; background: var(--vp-c-text-1); color: var(--vp-c-bg); border-bottom-right-radius: 6px; }
-.si-bubble.other { align-self: flex-start; background: var(--vp-c-bg); color: var(--vp-c-text-1); border-bottom-left-radius: 6px; border: 1px solid var(--vp-c-divider); }
-
-/* 대상 */
-.si-block { padding: 104px 0 0; }
-.si-audience { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 40px; }
-.si-card { display: flex; flex-direction: column; gap: 8px; padding: 24px 22px; border-radius: 20px; border: 1px solid var(--vp-c-divider); background: var(--vp-c-bg); }
-.si-card strong { font-size: 16.5px; margin-top: 10px; line-height: 1.45; }
-.si-card span { font-size: 14.5px; line-height: 1.65; color: var(--vp-c-text-2); }
-.si-icon { width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: var(--vp-c-bg-soft); fill: none; stroke: var(--vp-c-text-1); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.why { padding: 52px 0; background: var(--soft); }
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+.why h2 { font-size: clamp(23px, 2.6vw, 28px); line-height: 1.4; margin-bottom: 16px; }
+.why-text p + p, .why-text h2 + p { margin-top: 8px; }
+.why-text p:not(.kicker) { font-size: 14.5px; line-height: 1.75; color: var(--sub); word-break: keep-all; }
+.chat { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 24px 22px 30px; border-radius: 26px; background: var(--card); box-shadow: 0 24px 46px -30px rgba(25, 27, 34, 0.35); }
+.bubble { max-width: 80%; padding: 10px 15px; border-radius: 18px; font-size: 14.5px; line-height: 1.55; font-weight: 500; }
+.bubble.me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 5px; }
+.bubble.other { align-self: flex-start; background: var(--soft); border-bottom-left-radius: 5px; }
+.chat img { position: absolute; width: 60px; left: -18px; bottom: -20px; border: 4px solid var(--card); border-radius: 50%; }
 
 /* 기능 */
-.si-features { display: grid; gap: 20px; margin-top: 40px; }
-.si-feature { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; padding: 40px; border-radius: 28px; background: var(--vp-c-bg-soft); }
-.si-num { font-family: var(--vp-font-family-mono); font-size: 13px; font-weight: 650; color: var(--vp-c-text-3); }
-.si-feature h3 { font-size: clamp(21px, 2.6vw, 26px); line-height: 1.35; font-weight: 750; margin: 10px 0 12px; }
-.si-feature p { font-size: 16px; line-height: 1.75; color: var(--vp-c-text-2); }
-.si-visual { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.how { padding: 56px 0; }
+.features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+.feature { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 24px 24px 26px; border-radius: 26px; }
+.feature.coral { background: var(--coral); }
+.feature.yellow { background: var(--yellow); }
+.feature.blue { background: var(--blue); }
+.feature.green { background: var(--green); }
+.tag { padding: 5px 11px; border-radius: 999px; background: var(--card); color: var(--accent-text); font-size: 12px; font-weight: 800; }
+.si .feature h3 { margin: 12px 0 8px; font-size: clamp(20px, 2.3vw, 24px); line-height: 1.35; }
+.feature p { font-size: 14px; line-height: 1.7; color: var(--sub); word-break: keep-all; }
+.feature-art { display: flex; flex: 1; align-items: center; justify-content: center; width: 100%; margin-top: 18px; }
+.shot { overflow: hidden; width: min(100%, calc(var(--ratio) * 200px)); border-radius: 18px; background: var(--page); box-shadow: 0 22px 36px -22px rgba(25, 27, 34, 0.4); transition: transform 0.35s; }
+.shot:hover { transform: scale(1.03); }
+.shot img { display: block; max-width: none; }
+.shot img.dark-only { display: none; }
+:global(.dark .si .shot img.dark-only) { display: block; }
+.feature-sticker { position: absolute; width: 54px; right: 16px; top: 14px; filter: drop-shadow(0 8px 10px rgba(25, 27, 34, 0.18)); animation: float 6s ease-in-out infinite; }
 
-.si-toast { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 340px; padding: 14px 16px; border-radius: 20px; background: var(--vp-c-bg); box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.18); }
-.si-toast.faded { opacity: 0.5; transform: scale(0.96); }
-.si-toast img { width: 36px; height: 36px; border-radius: 9px; }
-.si-toast div { display: flex; flex-direction: column; }
-.si-toast small { font-size: 11.5px; color: var(--vp-c-text-3); }
-.si-toast b { font-size: 14.5px; }
+/* 눌러 보기 */
+.try { padding: 56px 0; background: var(--soft); }
+.demo { position: relative; max-width: 420px; margin: 72px auto 0; padding: 48px 16px 8px; border-radius: 28px; background: var(--card); text-align: left; transition: background 0.2s; }
+.demo.done { background: var(--green); }
+.demo-mascot { position: absolute; width: 100px; left: 50%; top: -62px; margin-left: -50px; }
+.done .demo-mascot { animation: pop 0.5s ease-out; }
+.demo-row { display: flex; align-items: center; gap: 11px; padding: 12px; border-radius: 18px; background: var(--soft); }
+.demo-row > img { width: 40px; height: 40px; }
+.demo-row span { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.demo-row b { font-size: 15px; }
+.demo-row small { font-size: 12.5px; color: var(--sub); }
+.demo-row button { flex: none; height: 40px; padding: 0 16px; border-radius: 12px; background: var(--accent); color: #fff; font-size: 14.5px; font-weight: 750; cursor: pointer; transition: transform 0.08s; }
+.demo-row button:active { transform: scale(0.94); }
+.done .demo-row button { background: var(--card); color: var(--sub); }
+.demo-toast { min-height: 34px; display: grid; place-items: center; font-size: 13px; font-weight: 700; text-align: center; }
+.paw { position: absolute; left: 50%; top: 50%; width: 24px; margin: -12px 0 0 -12px; pointer-events: none; opacity: 0; animation: burst 0.9s var(--d) ease-out forwards; }
 
-.si-missed { width: 100%; max-width: 320px; padding: 20px; border-radius: 20px; background: var(--vp-c-bg); border: 1.5px solid var(--vp-c-text-1); display: flex; flex-direction: column; gap: 4px; }
-.si-missed small { font-size: 12.5px; font-weight: 650; color: var(--vp-c-text-3); }
-.si-missed b { font-size: 18px; }
-.si-missed-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
-.si-missed-actions span { display: grid; place-items: center; height: 40px; border-radius: 12px; font-size: 13.5px; font-weight: 700; background: var(--vp-c-bg-soft); }
-.si-missed-actions span.primary { background: var(--vp-c-text-1); color: var(--vp-c-bg); }
-
-.si-sheet { width: 100%; max-width: 300px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 22px 22px; border-radius: 26px; background: var(--vp-c-bg); box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.18); text-align: center; }
-.si-sheet-handle { width: 36px; height: 4px; border-radius: 999px; background: var(--vp-c-border); margin-bottom: 10px; }
-.si-sheet-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--vp-c-text-1); font-weight: 800; margin-bottom: 6px; }
-.si-sheet b { font-size: 17px; }
-.si-sheet small { font-size: 13px; color: var(--vp-c-text-3); }
-.si-sheet-btn { display: grid; place-items: center; width: 100%; height: 42px; margin-top: 14px; border-radius: 12px; background: var(--vp-c-text-1); color: var(--vp-c-bg); font-size: 14px; font-weight: 700; }
-
-.si-calendar { width: 100%; max-width: 300px; padding: 18px; border-radius: 20px; background: var(--vp-c-bg); }
-.si-cal-head { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 15px; }
-.si-cal-head span { color: var(--vp-c-text-3); letter-spacing: 6px; }
-.si-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
-.si-cal-grid .w { font-size: 11px; color: var(--vp-c-text-3); }
-.si-cal-grid .d { position: relative; height: 30px; display: grid; place-items: center; font-size: 12px; font-weight: 600; border-radius: 9px; color: var(--vp-c-text-2); }
-.si-cal-grid .s1::after, .si-cal-grid .s2::after { content: ''; position: absolute; bottom: 2px; width: 4px; height: 4px; border-radius: 50%; }
-.si-cal-grid .s1::after { background: var(--vp-c-text-1); }
-.si-cal-grid .s2::after { border: 1px solid var(--vp-c-text-1); width: 5px; height: 5px; box-sizing: border-box; }
-.si-cal-grid .s3 { background: var(--vp-c-text-1); color: var(--vp-c-bg); }
-.si-cal-legend { display: flex; gap: 14px; margin-top: 12px; font-size: 11.5px; color: var(--vp-c-text-3); }
-.si-cal-legend i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
-.si-cal-legend i.s1 { background: var(--vp-c-text-1); }
-.si-cal-legend i.s2 { border: 1px solid var(--vp-c-text-1); }
+/* 대상 */
+.who { padding: 56px 0; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 28px; }
+.card { display: flex; flex-direction: column; gap: 6px; padding: 10px 10px 20px; border-radius: 22px; background: var(--soft); }
+.card-art { display: flex; justify-content: center; align-items: center; height: 100px; margin-bottom: 8px; border-radius: 15px; }
+.card.coral .card-art { background: var(--coral); }
+.card.blue .card-art { background: var(--blue); }
+.card.yellow .card-art { background: var(--yellow); }
+.card.green .card-art { background: var(--green); }
+.card-art img { width: 46px; height: 46px; margin: 0 -5px; border-radius: 50%; transition: transform 0.3s; }
+.card-art img:only-child { width: 74px; height: 74px; border-radius: 0; }
+.card:hover .card-art img { transform: translateY(-6px) rotate(-6deg); }
+.card strong { padding: 0 8px; font-family: var(--display); font-weight: 400; font-size: 16px; line-height: 1.45; word-break: keep-all; }
+.card span { padding: 0 8px; font-size: 13px; line-height: 1.65; color: var(--sub); word-break: keep-all; }
 
 /* 마무리 */
-.si-end { text-align: center; padding: 112px 0 0; }
-.si-end p { margin-top: 14px !important; font-size: 17px; color: var(--vp-c-text-2); }
-.si-end .si-caption { margin-top: 56px !important; font-size: 12.5px; color: var(--vp-c-text-3); }
+.end { padding: 48px 0 32px; background: var(--accent); color: #fff; }
+.end-mascot { width: 96px; margin: 0 auto 12px; animation: float 5s ease-in-out infinite; }
+.si .end h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.4; color: #fff; }
+.end p { margin-top: 10px; font-size: 15px; font-weight: 500; }
+.end small { display: block; margin-top: 28px; font-size: 12px; opacity: 0.85; }
+
+/* 나타나는 효과 */
+.animate .reveal { opacity: 0; translate: 0 36px; transition: opacity 0.6s ease-out, translate 0.6s ease-out; }
+.animate .reveal.shown { opacity: 1; translate: 0 0; }
+
+@keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -12px; } }
+@keyframes blink { 50% { opacity: 0.3; } }
+@keyframes slide { to { transform: translateX(-50%); } }
+@keyframes pop { 0% { scale: 0.85; } 60% { scale: 1.12; } 100% { scale: 1; } }
+@keyframes burst {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(0.4); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.1); }
+}
 
 /* 좁은 화면 */
-@media (max-width: 860px) {
-  .si-hero, .si-why, .si-feature { grid-template-columns: 1fr; }
-  .si-hero { padding: 48px 0 72px; gap: 56px; text-align: left; }
-  .si-audience { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .si-feature { padding: 28px 22px; gap: 28px; }
-  .si-why { gap: 32px; }
+@media (max-width: 760px) {
+  .hero-grid, .why-grid, .features { grid-template-columns: 1fr; }
+  .hero { padding-top: 32px; }
+  .hero-art { width: 100%; max-width: 360px; margin: 0 auto; }
+  .why-grid { gap: 40px; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 520px) {
-  .si-audience { grid-template-columns: 1fr; }
-  .si-story { padding: 72px 0; }
-  .si-block, .si-why { padding-top: 80px; }
+@media (max-width: 480px) {
+  .si .hero h1 { white-space: normal; }
+  .cards { grid-template-columns: 1fr; }
+  .chip-top { top: -4px; }
+  .sticker.cat { display: none; }
+  .feature-sticker { width: 42px; }
+  .demo-row > img { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .si *, .si *::before, .si *::after { animation: none !important; transition: none !important; }
+  .animate .reveal { opacity: 1; translate: none; }
+  .paw { display: none; }
 }
 </style>
