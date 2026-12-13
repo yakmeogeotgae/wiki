@@ -76,7 +76,7 @@ onBeforeUnmount(() => observer?.disconnect())
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-text">
-          <p class="badge"><i />지금 만들고 있어요</p>
+          <p class="badge"><i />2027년 1월 출시 예정</p>
           <h1>"약 먹였어?"<br />이제 안 물어봐도 돼요</h1>
           <p class="hero-lead">강아지도 고양이도, 약 복용을 가족이 함께 기록해요.<br />누가 언제 먹였는지 모두가 바로 알 수 있어요.</p>
           <div class="actions">
@@ -222,12 +222,13 @@ onBeforeUnmount(() => observer?.disconnect())
       <div class="wrap center reveal">
         <img class="end-mascot" :src="asset('mascot_cheer_sticker.svg')" alt="" />
         <h2>귀찮은 날에도, 바쁜 날에도<br />함께 챙길 수 있게</h2>
-        <p>약먹었개는 지금 만들고 있어요.</p>
+        <p>2027년 1월 출시 예정이에요. 지금 만들고 있어요.</p>
+        <!-- 출시하면 스토어 링크로 바꾼다 -->
         <div class="actions">
-          <a class="btn btn-white" href="https://github.com/yakmeogeotgae" target="_blank" rel="noreferrer">GitHub에서 보기</a>
-          <a class="btn btn-ghost" :href="withBase('/service/scenarios')">사용 시나리오</a>
+          <span class="store"><small>1월 출시 예정</small><b>App Store</b></span>
+          <span class="store"><small>1월 출시 예정</small><b>Google Play</b></span>
         </div>
-        <small>이 페이지의 화면은 앱 디자인 시안이에요.</small>
+        <small class="end-note">이 페이지의 화면은 앱 디자인 시안이에요.</small>
       </div>
     </section>
   </div>
@@ -400,7 +401,10 @@ onBeforeUnmount(() => observer?.disconnect())
 .end-mascot { width: 96px; margin: 0 auto 12px; animation: float 5s ease-in-out infinite; }
 .si .end h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.4; color: #fff; }
 .end p { margin-top: 10px; font-size: 15px; font-weight: 500; }
-.end small { display: block; margin-top: 28px; font-size: 12px; opacity: 0.85; }
+.store { display: flex; flex-direction: column; justify-content: center; min-width: 150px; height: 52px; border-radius: 14px; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.14); line-height: 1.3; cursor: default; }
+.store small { font-size: 11px; font-weight: 500; opacity: 0.85; }
+.store b { font-size: 16px; }
+.end-note { display: block; margin-top: 28px; font-size: 12px; opacity: 0.85; }
 
 /* 나타나는 효과 */
 .animate .reveal { opacity: 0; translate: 0 36px; transition: opacity 0.6s ease-out, translate 0.6s ease-out; }
