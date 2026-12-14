@@ -13,7 +13,6 @@ const sidebar = [
     collapsed: true,
     items: [
       { text: '팀 소개', link: '/company/about' },
-      { text: '조직', link: '/company/organization' },
     ],
   },
   {
@@ -90,13 +89,11 @@ export default defineConfig({
     siteTitle: '약먹었개 위키',
     nav: [
       { text: '서비스', link: '/service/intro', activeMatch: '^/(service|company/about)' },
-      { text: '조직도', link: '/company/organization', activeMatch: '^/company/organization' },
       { text: '정책서', link: '/policy/', activeMatch: '^/policy/' },
       { text: '기능 명세', link: '/features/', activeMatch: '^/features/' },
       { text: '용어집', link: '/glossary', activeMatch: '^/glossary' },
     ],
     sidebar,
-    socialLinks: [{ icon: 'github', link: 'https://github.com/yakmeogeotgae/wiki' }],
     editLink: {
       pattern: 'https://github.com/yakmeogeotgae/wiki/edit/main/:path',
       text: 'GitHub에서 수정하기',

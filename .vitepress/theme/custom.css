@@ -258,16 +258,6 @@ body { word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: an
 .vp-doc ol > li > ul > li { position: relative; margin: 2px 0; padding-left: 20px; font-size: 13.5px; color: var(--vp-c-text-2); }
 .vp-doc ol > li > ul > li::before { content: '↳'; position: absolute; left: 0; color: var(--vp-c-text-3); }
 
-/* ========== 조직도: 들여쓴 목록에 가지 선만 더한다 ========== */
-.vp-doc .org ul { list-style: none; margin: 0; padding: 0; }
-.vp-doc .org li { position: relative; margin: 0; padding: 5px 0; line-height: 1.6; }
-.vp-doc .org li strong { display: inline-block; margin-right: 8px; }
-.vp-doc .org li ul { margin-top: 5px; margin-bottom: -5px; }
-.vp-doc .org li li { padding-left: 24px; }
-.vp-doc .org li li::before { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 1.5px; background: var(--vp-c-border); }
-.vp-doc .org li li:last-child::before { bottom: auto; height: 17px; }
-.vp-doc .org li li::after { content: ''; position: absolute; left: 4px; top: 17px; width: 13px; height: 1.5px; background: var(--vp-c-border); }
-
 /* ========== 사이드바: 스크롤 막대는 숨기고, 열고 닫을 수 있게 ========== */
 .VPSidebar { scrollbar-width: none; }
 .VPSidebar::-webkit-scrollbar { display: none; }

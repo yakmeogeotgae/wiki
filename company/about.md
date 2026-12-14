@@ -10,7 +10,6 @@ status: 초안
 | 링크 | 내용 |
 |---|---|
 | [GitHub 조직](https://github.com/yakmeogeotgae) | 조직 프로필과 저장소 |
-| [조직](organization.md) | 역할과 저장소 |
 
 ## 정하지 않은 것
 
